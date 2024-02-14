@@ -1,0 +1,141 @@
+#include <SoftwareSerial.h>
+
+SoftwareSerial bluetooth(0, 1); // RX, TX
+
+// Relay control pins
+int relay1_IN1 = 2;  // Connect to the IN1 of Relay Module 1
+int relay1_IN2 = 3;  // Connect to the IN2 of Relay Module 1
+int relay2_IN1 = 4;  // Connect to the IN1 of Relay Module 2
+int relay2_IN2 = 5;  // Connect to the IN2 of Relay Module 2
+
+// Pump relay control pin
+int pumpRelay = 6;   // Connect to the pump relay control pin
+
+// Rack and pinion control pins
+int rackPinion_IN1 = 8;  // Connect to the IN1 of the rack and pinion relay
+int rackPinion_IN2 = 9;  // Connect to the IN2 of the rack and pinion relay
+
+void setup() {
+  // Set relay control pins as OUTPUT
+  pinMode(relay1_IN1, OUTPUT);
+  pinMode(relay1_IN2, OUTPUT);
+  pinMode(relay2_IN1, OUTPUT);
+  pinMode(relay2_IN2, OUTPUT);
+
+  // Set pump relay control pin as OUTPUT
+  pinMode(pumpRelay, OUTPUT);
+
+  // Set rack and pinion control pins as OUTPUT
+  pinMode(rackPinion_IN1, OUTPUT);
+  pinMode(rackPinion_IN2, OUTPUT);
+
+  // Start the serial communication for debugging
+  Serial.begin(9600);
+    // Start Bluetooth communication
+  bluetooth.begin(9600);
+}
+
+void loop() {
+  if (bluetooth.available() > 0) {
+    char command = bluetooth.read();
+    handleBluetoothCommand(command);
+  }
+  repeatRackPinionMovement();
+}
+
+// Function to move the car forward
+void moveForward() {
+  Serial.println("Moving Forward");
+  digitalWrite(relay1_IN1, HIGH);
+  digitalWrite(relay1_IN2, LOW);
+  digitalWrite(relay2_IN1, HIGH);
+  digitalWrite(relay2_IN2, LOW);
+  repeatRackPinionMovement();
+}
+
+// Function to move the car backward
+void moveBackward() {
+  Serial.println("Moving Backward");
+  digitalWrite(relay1_IN1, LOW);
+  digitalWrite(relay1_IN2, HIGH);
+  digitalWrite(relay2_IN1, LOW);
+  digitalWrite(relay2_IN2, HIGH);
+  repeatRackPinionMovement();
+}
+
+// Function to stop the car
+void stopCar() {
+  Serial.println("Stopping");
+  digitalWrite(relay1_IN1, LOW);
+  digitalWrite(relay1_IN2, LOW);
+  digitalWrite(relay2_IN1, LOW);
+  digitalWrite(relay2_IN2, LOW);
+}
+
+// Function to turn the car left
+void turnLeft() {
+  Serial.println("Turning Left");
+  digitalWrite(relay1_IN1, LOW);
+  digitalWrite(relay1_IN2, LOW);
+  digitalWrite(relay2_IN1, HIGH);
+  digitalWrite(relay2_IN2, LOW);
+  repeatRackPinionMovement();
+}
+
+// Function to turn the car right
+void turnRight() {
+  Serial.println("Turning Right");
+  digitalWrite(relay1_IN1, HIGH);
+  digitalWrite(relay1_IN2, LOW);
+  digitalWrite(relay2_IN1, LOW);
+  digitalWrite(relay2_IN2, LOW);
+  repeatRackPinionMovement();
+}
+
+// Function to control the pump
+void controlPump(bool on) {
+  if (on) {
+    Serial.println("Pump On");
+    digitalWrite(pumpRelay, HIGH);
+  } else {
+    Serial.println("Pump Off");
+    digitalWrite(pumpRelay, LOW);
+  }
+}
+
+// Function to handle serial commands
+void handleBluetoothCommand(char command) {
+  switch (command) {
+    case 'F':
+      moveForward();
+      break;
+    case 'B':
+      moveBackward();
+      break;
+    case 'S':
+      stopCar();
+      break;
+    case 'L':
+      turnLeft();
+      break;
+    case 'R':
+      turnRight();
+      break;
+    case 'P':
+      controlPump(true); // Turn pump on
+      break;
+    case 'O':
+      controlPump(false); // Turn pump off
+      break;
+  }
+}
+
+// Function to repeat the rack and pinion movement
+void repeatRackPinionMovement() {
+  digitalWrite(rackPinion_IN1, HIGH);
+  digitalWrite(rackPinion_IN2, LOW);
+  delay(600);
+  digitalWrite(rackPinion_IN1, LOW);
+  digitalWrite(rackPinion_IN2, HIGH);
+  delay(600);
+}
